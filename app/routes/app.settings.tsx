@@ -49,7 +49,7 @@ export default function Settings() {
               <TextField label="Next number" type="number" value={f.nextNumber} onChange={set("nextNumber")} autoComplete="off" />
             </FormLayout.Group>
             <Checkbox label="Hide internal order notes on documents (recommended)" checked={f.hideNotes} onChange={set("hideNotes")} />
-            <Checkbox label="Automatically create an invoice when an order is placed" checked={f.autoCreate} onChange={set("autoCreate")} helpText="Prices, taxes and discounts are frozen at the moment the invoice is created. Counts toward your monthly document limit." />
+            <Checkbox label="Automatically create an invoice when an order is placed" checked={f.autoCreate} onChange={set("autoCreate")} helpText="Prices, taxes and discounts are frozen at the moment the invoice is created. Counts toward your monthly document limit. Available on the Starter and Pro plans." />
             <Button variant="primary" loading={nav.state !== "idle"} onClick={() => submit({ ...f, hideNotes: String(f.hideNotes), autoCreate: String(f.autoCreate) }, { method: "post" })}>Save</Button>
           </FormLayout>
         </Card>

@@ -14,7 +14,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const res = await admin.graphql(`#graphql
       query { currentAppInstallation { activeSubscriptions { name } } }`);
     const subs = (await res.json()).data?.currentAppInstallation?.activeSubscriptions || [];
-    await createDocument(admin, shop, (payload as any).admin_graphql_api_id, planFromSubscriptions(subs));
+    const plan = planFromSubscriptions(subs);
+    if (plan === "free") return new Response();
+    await createDocument(admin, shop, (payload as any).admin_graphql_api_id, plan);
   } catch (e) {
     console.error("orders/create auto-invoice failed", shop, e);
   }
