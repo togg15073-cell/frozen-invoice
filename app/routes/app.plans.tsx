@@ -7,7 +7,7 @@ import { authenticate } from "../shopify.server";
 import { PLANS, planFromSubscriptions } from "../models/plans";
 import { monthlyUsage } from "../models/documents.server";
 
-const isTest = process.env.NODE_ENV !== "production";
+const isTest = process.env.NODE_ENV !== "production" || process.env.BILLING_TEST === "1";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session, billing } = await authenticate.admin(request);
