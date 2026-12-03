@@ -22,7 +22,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const data = (await res.json()).data;
   const orders = data?.orders?.nodes || [];
   const docs = await prisma.document.findMany({ where: { shop: session.shop, orderId: { in: orders.map((o: any) => o.id) } }, select: { id: true, orderId: true, number: true, type: true } });
-  const { appSubscriptions } = await billing.check({ plans: ["Starter", "Pro"], isTest: process.env.NODE_ENV !== "production" });
+  const { appSubscriptions } = await billing.check({ plans: ["Starter", "Pro"], isTest: true });
   const plan = planFromSubscriptions(appSubscriptions);
   return json({ orders, docs, q, plan, used: await monthlyUsage(session.shop), limit: PLANS[plan].docsPerMonth });
 };
@@ -30,7 +30,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, session, billing } = await authenticate.admin(request);
   const fd = await request.formData();
-  const { appSubscriptions } = await billing.check({ plans: ["Starter", "Pro"], isTest: process.env.NODE_ENV !== "production" });
+  const { appSubscriptions } = await billing.check({ plans: ["Starter", "Pro"], isTest: true });
   const r = await createDocument(admin, session.shop, String(fd.get("orderId")), planFromSubscriptions(appSubscriptions), String(fd.get("type") || "invoice"));
   return json(r);
 };

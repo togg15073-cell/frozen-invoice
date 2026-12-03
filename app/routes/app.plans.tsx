@@ -11,7 +11,8 @@ const isTest = process.env.NODE_ENV !== "production";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session, billing } = await authenticate.admin(request);
-  const { appSubscriptions } = await billing.check({ plans: ["Starter", "Pro"], isTest });
+  // isTest: true also counts test charges, which Shopify creates on development stores
+  const { appSubscriptions } = await billing.check({ plans: ["Starter", "Pro"], isTest: true });
   return json({ plan: planFromSubscriptions(appSubscriptions), used: await monthlyUsage(session.shop), shop: session.shop });
 };
 
@@ -19,9 +20,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const { billing, session } = await authenticate.admin(request);
   const fd = await request.formData();
   const target = String(fd.get("plan"));
-  const { appSubscriptions } = await billing.check({ plans: ["Starter", "Pro"], isTest });
-  for (const s of appSubscriptions) await billing.cancel({ subscriptionId: s.id, isTest, prorate: true });
-  if (target === "free") return redirect("/app/plans");
+  if (target === "free") {
+    const { appSubscriptions } = await billing.check({ plans: ["Starter", "Pro"], isTest: true });
+    for (const s of appSubscriptions) await billing.cancel({ subscriptionId: s.id, isTest: true, prorate: true });
+    return redirect("/app/plans");
+  }
   const returnUrl = `https://${session.shop}/admin/apps/${process.env.SHOPIFY_API_KEY}/app/plans`;
   try {
     return await billing.request({ plan: target as "Starter" | "Pro", isTest, returnUrl });
