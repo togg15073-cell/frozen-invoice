@@ -26,11 +26,11 @@ function draw(doc: PDFKit.PDFDocument, s: Snapshot) {
     doc.font("Helvetica").fontSize(9).text([s.seller.addressLines, s.seller.email, s.seller.phone, s.seller.vatNumber ? `VAT: ${s.seller.vatNumber}` : ""].filter(Boolean).join("\n"), L + W / 2, 66, { width: W / 2, align: "right" });
 
     let y = 130;
-    doc.font("Helvetica-Bold").fontSize(9).text("BILL TO", L, y); doc.font("Helvetica").text([s.buyer.name, s.buyer.company, ...s.buyer.lines, s.buyer.email, s.buyer.vatNumber ? `VAT: ${s.buyer.vatNumber}` : ""].filter(Boolean).join("\n"), L, y + 12, { width: 200 });
-    if (s.shipTo && s.type !== "credit") { doc.font("Helvetica-Bold").text("SHIP TO", L + 210, y); doc.font("Helvetica").text([s.shipTo.name, ...s.shipTo.lines].filter(Boolean).join("\n"), L + 210, y + 12, { width: 150 }); }
+    doc.font("Helvetica-Bold").fontSize(9).text("BILL TO", L, y); doc.font("Helvetica").text([s.buyer.name, s.buyer.company, ...s.buyer.lines, s.buyer.email, s.buyer.vatNumber ? `VAT: ${s.buyer.vatNumber}` : ""].filter(Boolean).join("\n"), L, y + 12, { width: 170 });
+    if (s.shipTo && s.type !== "credit") { doc.font("Helvetica-Bold").text("SHIP TO", L + 180, y); doc.font("Helvetica").text([s.shipTo.name, ...s.shipTo.lines].filter(Boolean).join("\n"), L + 180, y + 12, { width: 145 }); }
     const meta: [string, string][] = [["Order", s.order.name], ["Order date", date(s.order.createdAt)], ["Issue date", date(s.issuedAt)], ["Payment", s.order.paymentStatus.toLowerCase()]];
     if (s.shippingMethod) meta.push(["Shipping", s.shippingMethod]);
-    meta.forEach(([k, v], i) => { doc.font("Helvetica-Bold").text(k, L + 380, y + i * 12, { width: 60 }); doc.font("Helvetica").text(v, L + 440, y + i * 12, { width: 105, align: "right" }); });
+    meta.forEach(([k, v], i) => { doc.font("Helvetica-Bold").text(k, L + 335, y + i * 12, { width: 60 }); doc.font("Helvetica").text(v, L + 395, y + i * 12, { width: 100, align: "right" }); });
     y = Math.max(doc.y, y + 80) + 20;
 
     const cols = s.type === "packing" ? [["Item", L, 330, "left"], ["SKU", L + 340, 100, "left"], ["Qty", L + 450, 45, "right"]] as const

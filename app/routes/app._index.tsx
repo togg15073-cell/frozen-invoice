@@ -7,6 +7,7 @@ import { useState } from "react";
 import { PdfButton } from "../components/PdfButton";
 import { authenticate } from "../shopify.server";
 import { createDocument, monthlyUsage } from "../models/documents.server";
+import { getSettings } from "../models/settings.server";
 import { PLANS, planFromSubscriptions } from "../models/plans";
 import prisma from "../db.server";
 
@@ -24,31 +25,48 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const docs = await prisma.document.findMany({ where: { shop: session.shop, orderId: { in: orders.map((o: any) => o.id) } }, select: { id: true, orderId: true, number: true, type: true } });
   const { appSubscriptions } = await billing.check({ plans: ["Starter", "Pro"], isTest: true });
   const plan = planFromSubscriptions(appSubscriptions);
-  return json({ orders, docs, q, plan, used: await monthlyUsage(session.shop), limit: PLANS[plan].docsPerMonth });
+  const settings = await getSettings(session.shop);
+  const hasCompanyName = Boolean(settings.companyName.trim());
+  return json({ orders, docs, q, plan, used: await monthlyUsage(session.shop), limit: PLANS[plan].docsPerMonth, hasCompanyName, autoCreatePaused: Boolean(settings.autoCreate && !hasCompanyName) });
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, session, billing } = await authenticate.admin(request);
   const fd = await request.formData();
   const { appSubscriptions } = await billing.check({ plans: ["Starter", "Pro"], isTest: true });
-  const r = await createDocument(admin, session.shop, String(fd.get("orderId")), planFromSubscriptions(appSubscriptions), String(fd.get("type") || "invoice"));
+  const r = await createDocument(admin, session.shop, String(fd.get("orderId")), planFromSubscriptions(appSubscriptions), String(fd.get("type") || "invoice"), true);
   return json(r);
 };
 
 export default function Index() {
-  const { orders, docs, q, plan, used, limit } = useLoaderData<typeof loader>();
+  const { orders, docs, q, plan, used, limit, hasCompanyName, autoCreatePaused } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const [search, setSearch] = useState(q);
   const [, setSp] = useSearchParams();
   const docFor = (id: string, type: string) => docs.find((d) => d.orderId === id && d.type === type);
   const err = (fetcher.data as any)?.error;
+  const needsSettings = Boolean((fetcher.data as any)?.needsSettings);
   return (
     <Page>
       <TitleBar title="Orders" />
       <Layout>
         <Layout.Section>
           <BlockStack gap="400">
-            {err && <Banner tone="critical" title={err}><Link url="/app/plans">See plans</Link></Banner>}
+            {err && (
+              <Banner tone={needsSettings ? "warning" : "critical"} title={err}>
+                <Link url={needsSettings ? "/app/settings" : "/app/plans"}>{needsSettings ? "Open Settings" : "See plans"}</Link>
+              </Banner>
+            )}
+            {autoCreatePaused && !err && (
+              <Banner tone="critical" title="Automatic invoice creation is paused: add your company name in Settings">
+                <p>New orders will not receive automatic invoices until your business name is saved. <Link url="/app/settings">Open Settings</Link></p>
+              </Banner>
+            )}
+            {!hasCompanyName && !autoCreatePaused && !err && (
+              <Banner tone="warning" title="Add your company name in Settings before creating a PDF">
+                <p>Your business name is shown as the seller on invoices and packing slips. <Link url="/app/settings">Open Settings</Link></p>
+              </Banner>
+            )}
             <Card>
               <InlineStack align="space-between" blockAlign="center">
                 <Text as="p" variant="bodyMd">Plan: <b>{PLANS[plan].name}</b> · {used}{Number.isFinite(limit) ? ` / ${limit}` : ""} documents this month</Text>

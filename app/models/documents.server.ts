@@ -41,8 +41,12 @@ export async function monthlyUsage(shop: string) {
   return prisma.document.count({ where: { shop, createdAt: { gte: monthStart() } } });
 }
 
-export async function createDocument(admin: any, shop: string, orderGid: string, plan: PlanKey, type = "invoice") {
+export async function createDocument(admin: any, shop: string, orderGid: string, plan: PlanKey, type = "invoice", requireCompanyName = false) {
   if (type === "credit" && plan !== "pro") return { error: "Credit notes are available on the Pro plan." } as const;
+  const s = await getSettings(shop);
+  if (requireCompanyName && !s.companyName.trim()) {
+    return { error: "Add your company name in Settings before creating a PDF.", needsSettings: true } as const;
+  }
   const used = await monthlyUsage(shop);
   const limit = PLANS[plan].docsPerMonth;
   if (used >= limit) return { error: `Monthly limit reached (${used}/${limit} documents on the ${PLANS[plan].name} plan). Upgrade to create more.` } as const;
@@ -55,7 +59,6 @@ export async function createDocument(admin: any, shop: string, orderGid: string,
   const o = data?.order;
   if (!o) return { error: "Order not found" } as const;
 
-  const s = await getSettings(shop);
   let number: string;
   if (type === "invoice") {
     number = `${s.invoicePrefix}${String(s.nextNumber).padStart(4, "0")}`;

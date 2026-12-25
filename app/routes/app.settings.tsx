@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "@remix-run/node";
 import { json } from "@remix-run/node";
-import { useLoaderData, useSubmit, useNavigation } from "@remix-run/react";
-import { Page, Card, FormLayout, TextField, Checkbox, Button, BlockStack, Text } from "@shopify/polaris";
+import { useLoaderData, useSubmit, useNavigation, useActionData } from "@remix-run/react";
+import { Page, Card, FormLayout, TextField, Checkbox, Button, BlockStack, Text, Banner } from "@shopify/polaris";
 import { TitleBar } from "@shopify/app-bridge-react";
 import { useState } from "react";
 import { authenticate } from "../shopify.server";
@@ -14,19 +14,31 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const data = Object.fromEntries(await request.formData());
-  return json(await saveSettings(session.shop, data));
+  const autoCreate = data.autoCreate === "true";
+  if (autoCreate && !String(data.companyName ?? "").trim()) {
+    return json({ ok: false as const, error: "Add your company name before enabling automatic invoice creation." }, { status: 400 });
+  }
+  const saved = await saveSettings(session.shop, data);
+  return json({ ok: true as const, settings: saved });
 };
 
 export default function Settings() {
   const s = useLoaderData<typeof loader>();
+  const actionData = useActionData<typeof action>();
   const submit = useSubmit();
   const nav = useNavigation();
   const [f, setF] = useState({ ...s, nextNumber: String(s.nextNumber) });
   const set = (k: string) => (v: any) => setF((p) => ({ ...p, [k]: v }));
+  const autoCreatePaused = Boolean(s.autoCreate && !s.companyName.trim());
   return (
     <Page>
       <TitleBar title="Settings" />
       <BlockStack gap="400">
+        {actionData && "error" in actionData && <Banner tone="critical" title={actionData.error} />}
+        {actionData && "ok" in actionData && actionData.ok && <Banner tone="success" title="Settings saved" />}
+        {autoCreatePaused && !(actionData && "ok" in actionData && actionData.ok) && (
+          <Banner tone="critical" title="Automatic invoice creation is paused until you add your company name." />
+        )}
         <Card>
           <FormLayout>
             <Text as="h2" variant="headingMd">Your business (shown on documents)</Text>

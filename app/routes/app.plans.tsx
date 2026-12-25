@@ -40,9 +40,16 @@ export default function Plans() {
   const submit = useSubmit();
   const actionData = useActionData<{ error?: string }>();
   const features: Record<string, string[]> = {
-    free: ["20 documents / month", "Invoices & packing slips", "Prices frozen at order time", "Search by order, invoice, customer"],
-    starter: ["300 documents / month", "Everything in Free", "Automatic invoice on new orders", "Email support within 24h"],
-    pro: ["Unlimited documents", "Everything in Starter", "Credit notes", "Priority support"],
+    free: [
+      "20 documents / month",
+      "Invoices & packing slips",
+      "Prices frozen at issue time",
+      "Sequential invoice numbering with custom prefix",
+      "Bulk PDF export",
+      "Search by order, invoice, customer",
+    ],
+    starter: ["300 documents / month", "Everything in Free", "Automatic invoice on new orders"],
+    pro: ["Unlimited documents", "Everything in Starter", "Credit notes"],
   };
   return (
     <Page>

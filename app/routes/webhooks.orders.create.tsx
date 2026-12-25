@@ -16,7 +16,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const subs = (await res.json()).data?.currentAppInstallation?.activeSubscriptions || [];
     const plan = planFromSubscriptions(subs);
     if (plan === "free") return new Response();
-    await createDocument(admin, shop, (payload as any).admin_graphql_api_id, plan);
+    const r = await createDocument(admin, shop, (payload as any).admin_graphql_api_id, plan, "invoice", true);
+    if ("error" in r) console.warn("orders/create auto-invoice skipped", shop, r.error);
   } catch (e) {
     console.error("orders/create auto-invoice failed", shop, e);
   }
