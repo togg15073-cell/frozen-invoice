@@ -26,13 +26,36 @@ query Order($id: ID!) { order(id: $id) {
   totalTaxSet { shopMoney { amount } } totalDiscountsSet { shopMoney { amount } } totalPriceSet { shopMoney { amount } }
   taxLines { title rate priceSet { shopMoney { amount } } }
   shippingLine { title }
-  refunds { createdAt totalRefundedSet { shopMoney { amount } }
-    refundLineItems(first: 50) { nodes { quantity subtotalSet { shopMoney { amount } } totalTaxSet { shopMoney { amount } }
+  refunds { id createdAt totalRefundedSet { shopMoney { amount } }
+    refundLineItems(first: 100) { pageInfo { hasNextPage endCursor } nodes { quantity subtotalSet { shopMoney { amount } } totalTaxSet { shopMoney { amount } }
       lineItem { title sku variantTitle originalUnitPriceSet { shopMoney { amount } } taxLines { rate } } } } }
-  lineItems(first: 100) { nodes { title quantity sku variantTitle
+  lineItems(first: 100) { pageInfo { hasNextPage endCursor } nodes { title quantity sku variantTitle
     originalUnitPriceSet { shopMoney { amount } } discountedTotalSet { shopMoney { amount } }
     taxLines { rate } } }
 } }`;
+
+const LINE_ITEMS_PAGE = `#graphql
+query OrderLineItems($id: ID!, $after: String!) { order(id: $id) {
+  lineItems(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { title quantity sku variantTitle
+    originalUnitPriceSet { shopMoney { amount } } discountedTotalSet { shopMoney { amount } }
+    taxLines { rate } } } } }`;
+
+const REFUND_LINE_ITEMS_PAGE = `#graphql
+query RefundLineItems($id: ID!, $after: String!) { refund(id: $id) {
+  refundLineItems(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { quantity subtotalSet { shopMoney { amount } } totalTaxSet { shopMoney { amount } }
+    lineItem { title sku variantTitle originalUnitPriceSet { shopMoney { amount } } taxLines { rate } } } } } }`;
+
+// Appends the remaining pages to conn.nodes; returns false if a page could not be read.
+async function loadRest(admin: any, query: string, id: string, conn: any, pick: (data: any) => any) {
+  while (conn?.pageInfo?.hasNextPage) {
+    const res = await admin.graphql(query, { variables: { id, after: conn.pageInfo.endCursor } });
+    const page = pick((await res.json()).data);
+    if (!page) return false;
+    conn.nodes.push(...page.nodes);
+    conn.pageInfo = page.pageInfo;
+  }
+  return true;
+}
 
 const n = (v: any) => parseFloat(v?.shopMoney?.amount ?? v ?? "0") || 0;
 const addr = (a: any) => a ? [a.address1, a.address2, [a.city, a.province, a.zip].filter(Boolean).join(" "), a.country].filter((x: any) => x && String(x).trim()) : [];
@@ -58,6 +81,9 @@ export async function createDocument(admin: any, shop: string, orderGid: string,
   const { data } = await res.json();
   const o = data?.order;
   if (!o) return { error: "Order not found" } as const;
+  let complete = await loadRest(admin, LINE_ITEMS_PAGE, o.id, o.lineItems, (d) => d?.order?.lineItems);
+  if (type === "credit") for (const r of o.refunds || []) complete = (await loadRest(admin, REFUND_LINE_ITEMS_PAGE, r.id, r.refundLineItems, (d) => d?.refund?.refundLineItems)) && complete;
+  if (!complete) return { error: "Could not load all line items for this order. Please try again." } as const;
 
   let number: string;
   if (type === "invoice") {

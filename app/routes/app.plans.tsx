@@ -49,7 +49,7 @@ export default function Plans() {
       "Search by order, invoice, customer",
     ],
     starter: ["300 documents / month", "Everything in Free", "Automatic invoice on new orders"],
-    pro: ["Unlimited documents", "Everything in Starter", "Credit notes"],
+    pro: ["Unlimited documents", "Everything in Starter", "Credit notes (one per order)"],
   };
   return (
     <Page>

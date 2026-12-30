@@ -107,6 +107,9 @@ export default function Index() {
                 })}
               </IndexTable>
             </Card>
+            {orders.some((o: any) => /REFUNDED/.test(o.displayFinancialStatus || "")) && (
+              <Text as="p" variant="bodySm" tone="subdued">Each order gets one credit note. It covers the refunds made up to the moment it is created; refunds made later are not added to it.</Text>
+            )}
           </BlockStack>
         </Layout.Section>
       </Layout>
